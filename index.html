@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zero-Width Character 변환기</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f4f6f8;
+      color: #333;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      background: #ffffff;
+      width: 100%;
+      max-width: 600px;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 20px;
+      color: #111;
+      text-align: center;
+    }
+    .input-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #555;
+    }
+    textarea {
+      width: 100%;
+      height: 120px;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    textarea:focus {
+      border-color: #2563eb;
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s, opacity 0.2s;
+    }
+    .btn-primary {
+      background-color: #2563eb;
+      color: white;
+    }
+    .btn-primary:hover {
+      background-color: #1d4ed8;
+    }
+    .btn-secondary {
+      background-color: #10b981;
+      color: white;
+    }
+    .btn-secondary:hover {
+      background-color: #059669;
+    }
+    .btn-clear {
+      background-color: #ef4444;
+      color: white;
+      flex: 0.4;
+    }
+    .btn-clear:hover {
+      background-color: #dc2626;
+    }
+    .info {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: #64748b;
+      line-height: 1.4;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: rgba(17, 24, 39, 0.9);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Zero-Width Character 생성기</h1>
+
+    <div class="input-group">
+      <label for="inputText">원본 텍스트 입력</label>
+      <textarea id="inputText" placeholder="변환할 텍스트를 입력하세요..."></textarea>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-primary" onclick="convertText()">변환하기</button>
+      <button class="btn-clear" onclick="clearAll()">초기화</button>
+    </div>
+
+    <div class="input-group">
+      <label for="outputText">변환된 텍스트 (겉모습 동일)</label>
+      <textarea id="outputText" readonly placeholder="변환 버튼을 누르면 여기에 결과가 나타납니다..."></textarea>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-secondary" onclick="copyOutput()">결과 복사하기</button>
+    </div>
+
+    <div class="info" id="infoBox">
+      * 입력된 글자 사이마다 Zero-Width Space(\u200B) 문자가 무작위로 삽입됩니다.<br>
+      * 글자 수 비교: 원본 0자 / 변환 0자
+    </div>
+  </div>
+
+  <div class="toast" id="toast">클립보드에 복사되었습니다!</div>
+
+  <script>
+    const ZWSP = '\u200B';
+
+    function convertText() {
+      const input = document.getElementById('inputText').value;
+      if (!input) {
+        showToast('텍스트를 입력해 주세요.');
+        return;
+      }
+
+      // 글자 사이마다 제로 너비 문자를 삽입
+      const converted = input.split('').join(ZWSP);
+      document.getElementById('outputText').value = converted;
+
+      // 정보 갱신
+      document.getElementById('infoBox').innerHTML = 
+        `* 입력된 글자 사이마다 Zero-Width Space(\\u200B) 문자가 삽입되었습니다.<br>` +
+        `* 실제 데이터 바이트 길이가 약 2배 이상 늘어난 상태입니다.<br>` +
+        `* <strong>글자 수 비교:</strong> 원본 ${input.length}자 / 변환 ${converted.length}자`;
+      
+      showToast('변환이 완료되었습니다.');
+    }
+
+    function copyOutput() {
+      const output = document.getElementById('outputText');
+      if (!output.value) {
+        showToast('복사할 변환 결과가 없습니다.');
+        return;
+      }
+
+      navigator.clipboard.writeText(output.value).then(() => {
+        showToast('클립보드에 복사되었습니다!');
+      }).catch(() => {
+        // 하위 호환 대처
+        output.select();
+        document.execCommand('copy');
+        showToast('클립보드에 복사되었습니다!');
+      });
+    }
+
+    function clearAll() {
+      document.getElementById('inputText').value = '';
+      document.getElementById('outputText').value = '';
+      document.getElementById('infoBox').innerHTML = 
+        `* 입력된 글자 사이마다 Zero-Width Space(\\u200B) 문자가 무작위로 삽입됩니다.<br>` +
+        `* 글자 수 비교: 원본 0자 / 변환 0자`;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.innerText = message;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.opacity = '1'; }, 10);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => { toast.style.display = 'none'; }, 300);
+      }, 2000);
+    }
+  </script>
+</body>
+</html>
